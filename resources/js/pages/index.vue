@@ -1,6 +1,7 @@
 <script setup>
 import Administrator from '@/views/dashboard/Administrator.vue';
 import Guru from '@/views/dashboard/Guru.vue';
+import Siswa from '@/views/dashboard/Siswa.vue';
 definePage({
   meta: {
     action: 'read',
@@ -17,6 +18,9 @@ definePage({
     </template>
     <template v-if="$can('read', 'Guru')">
       <Guru />
+    </template>
+    <template v-if="$can('read', 'Siswa')">
+      <Siswa />
     </template>
   </div>
 </template>

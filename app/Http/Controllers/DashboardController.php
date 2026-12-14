@@ -275,12 +275,247 @@ class DashboardController extends Controller
       return ['pembelajaran' => $result];
     }
     private function dashboard_siswa(){
-        $data = [];
-        return response()->json($data);
+        $user = auth()->user();
+        $peserta_didik_id = $user->peserta_didik_id;
+        $sekolah_id = request()->sekolah_id ?: $user->sekolah_id;
+        $semester_id = request()->semester_id;
+
+        if (!$peserta_didik_id) {
+            return [
+                'pd' => null,
+                'rombel' => null,
+                'pembelajaran' => [],
+                'ringkasan' => [
+                    'total_mapel' => 0,
+                    'dinilai' => 0,
+                    'rata_rata' => null,
+                ],
+                'kehadiran' => [
+                    'sakit' => 0,
+                    'izin' => 0,
+                    'alpa' => 0,
+                ],
+                'ekskul' => [],
+                'prakerin' => [],
+                'kokurikuler' => null,
+                'catatan_walas' => null,
+                'cetak' => null,
+            ];
+        }
+
+        $pd = PesertaDidik::with([
+            'agama',
+            'kelas' => function($query) use ($semester_id){
+                $query->where('rombongan_belajar.semester_id', $semester_id);
+                $query->where('jenis_rombel', 1);
+                $query->with(['kurikulum', 'wali_kelas', 'jurusan_sp', 'semester']);
+            },
+            'anggota_rombel' => function($query) use ($semester_id){
+                $query->where('semester_id', $semester_id);
+                $query->whereHas('rombongan_belajar', function($q){
+                    $q->where('jenis_rombel', 1);
+                });
+            },
+            'ekskul' => function($query) use ($semester_id){
+                $query->where('semester_id', $semester_id);
+                $query->with([
+                    'rombongan_belajar' => function($q){
+                        $q->select('rombongan_belajar_id', 'nama');
+                    },
+                    'single_nilai_ekstrakurikuler',
+                ]);
+            },
+            'kehadiran' => function($query) use ($semester_id){
+                $query->where('semester_id', $semester_id);
+            },
+            'kokurikuler' => function($query) use ($semester_id){
+                $query->where('semester_id', $semester_id);
+            },
+            'catatan_walas' => function($query) use ($semester_id){
+                $query->where('semester_id', $semester_id);
+            },
+            'prakerin' => function($query) use ($semester_id){
+                $query->where('semester_id', $semester_id);
+            },
+        ])->find($peserta_didik_id);
+
+        if (!$pd) {
+            return [
+                'pd' => null,
+                'rombel' => null,
+                'pembelajaran' => [],
+                'ringkasan' => [
+                    'total_mapel' => 0,
+                    'dinilai' => 0,
+                    'rata_rata' => null,
+                ],
+                'kehadiran' => [
+                    'sakit' => 0,
+                    'izin' => 0,
+                    'alpa' => 0,
+                ],
+                'ekskul' => [],
+                'prakerin' => [],
+                'kokurikuler' => null,
+                'catatan_walas' => null,
+                'cetak' => null,
+            ];
+        }
+
+        $set_pembelajaran = Pembelajaran::where(function($query) use ($sekolah_id, $semester_id, $peserta_didik_id){
+            $query->whereNull('induk_pembelajaran_id');
+            $query->whereNotNull('kelompok_id');
+            $query->whereNotNull('no_urut');
+            $query->whereHas('rombongan_belajar', function($q) use ($sekolah_id, $semester_id, $peserta_didik_id){
+                $q->where('sekolah_id', $sekolah_id);
+                $q->where('semester_id', $semester_id);
+                $q->whereHas('anggota_rombel', function($ar) use ($peserta_didik_id){
+                    $ar->where('peserta_didik_id', $peserta_didik_id);
+                });
+                $q->whereIn('jenis_rombel', [1, 16]);
+            });
+        })->with([
+            'kelompok',
+            'mata_pelajaran',
+            'guru' => function($query){
+                $query->select('guru_id', 'nama', 'gelar_depan', 'gelar_belakang');
+            },
+            'pengajar' => function($query){
+                $query->select('guru_id', 'nama', 'gelar_depan', 'gelar_belakang');
+            },
+            'rombongan_belajar' => function($query){
+                $query->select('rombongan_belajar_id', 'nama', 'jenis_rombel');
+            },
+            'nilai_akhir_kurmer' => function($query) use ($peserta_didik_id){
+                $query->whereHas('anggota_rombel', function($q) use ($peserta_didik_id){
+                    $q->where('peserta_didik_id', $peserta_didik_id);
+                });
+            },
+            'nilai_akhir_pengetahuan' => function($query) use ($peserta_didik_id){
+                $query->whereHas('anggota_rombel', function($q) use ($peserta_didik_id){
+                    $q->where('peserta_didik_id', $peserta_didik_id);
+                });
+            },
+            'nilai_akhir_keterampilan' => function($query) use ($peserta_didik_id){
+                $query->whereHas('anggota_rombel', function($q) use ($peserta_didik_id){
+                    $q->where('peserta_didik_id', $peserta_didik_id);
+                });
+            },
+            'single_deskripsi_mata_pelajaran' => function($query) use ($peserta_didik_id){
+                $query->whereHas('anggota_rombel', function($q) use ($peserta_didik_id){
+                    $q->where('peserta_didik_id', $peserta_didik_id);
+                });
+                $query->where('asal', 0);
+            },
+        ])->orderBy('kelompok_id')->orderBy('no_urut')->get();
+
+        $merdeka = $pd->kelas?->kurikulum ? merdeka($pd->kelas->kurikulum->nama_kurikulum) : true;
+        $daftar_nilai = [];
+        $nilai_terisi = [];
+        $no = 1;
+
+        foreach ($set_pembelajaran as $item) {
+            if (in_array($item->mata_pelajaran_id, mapel_agama())) {
+                if (!$pd->agama || !$item->mata_pelajaran || !filter_pembelajaran_agama($pd->agama->nama, $item->mata_pelajaran->nama)) {
+                    continue;
+                }
+            }
+
+            if ($merdeka) {
+                $nilai_akhir = $item->nilai_akhir_kurmer ? (int) round($item->nilai_akhir_kurmer->nilai) : null;
+            } else {
+                $nilai_akhir = $item->nilai_akhir_pengetahuan ? (int) round($item->nilai_akhir_pengetahuan->nilai) : null;
+            }
+            $nilai_keterampilan = !$merdeka && $item->nilai_akhir_keterampilan
+                ? (int) round($item->nilai_akhir_keterampilan->nilai)
+                : null;
+
+            if (!is_null($nilai_akhir)) {
+                $nilai_terisi[] = $nilai_akhir;
+            }
+
+            $daftar_nilai[] = [
+                'no' => $no++,
+                'pembelajaran_id' => $item->pembelajaran_id,
+                'kelompok' => $item->kelompok?->nama_kelompok ?? 'Mata Pelajaran',
+                'nama_mata_pelajaran' => $item->nama_mata_pelajaran,
+                'is_pilihan' => $item->rombongan_belajar?->jenis_rombel == 16,
+                'guru' => $item->pengajar?->nama_lengkap ?? $item->guru?->nama_lengkap ?? '-',
+                'nilai_akhir' => $nilai_akhir,
+                'nilai_keterampilan' => $nilai_keterampilan,
+                'deskripsi_pengetahuan' => $item->single_deskripsi_mata_pelajaran?->deskripsi_pengetahuan,
+                'deskripsi_keterampilan' => $item->single_deskripsi_mata_pelajaran?->deskripsi_keterampilan,
+            ];
+        }
+
+        $ekskul = [];
+        foreach ($pd->ekskul as $item) {
+            $ekskul[] = [
+                'nama' => $item->rombongan_belajar?->nama ?? '-',
+                'predikat' => $item->single_nilai_ekstrakurikuler?->nilai_ekstrakurikuler ?? null,
+                'deskripsi' => $item->single_nilai_ekstrakurikuler?->deskripsi_ekskul ?? '-',
+            ];
+        }
+
+        $prakerin = [];
+        foreach ($pd->prakerin as $item) {
+            $prakerin[] = [
+                'mitra' => $item->mitra_prakerin ?? '-',
+                'lokasi' => $item->lokasi_prakerin ?? '-',
+                'lama' => $item->lama_prakerin ?? '-',
+                'keterangan' => $item->keterangan_prakerin ?? '-',
+            ];
+        }
+
+        return [
+            'pd' => [
+                'peserta_didik_id' => $pd->peserta_didik_id,
+                'nama' => $pd->nama,
+                'no_induk' => $pd->no_induk,
+                'nisn' => $pd->nisn,
+                'photo' => $pd->photo,
+                'agama' => $pd->agama?->nama ?? '-',
+            ],
+            'rombel' => $pd->kelas ? [
+                'rombongan_belajar_id' => $pd->kelas->rombongan_belajar_id,
+                'anggota_rombel_id' => $pd->anggota_rombel?->anggota_rombel_id,
+                'nama' => $pd->kelas->nama,
+                'tingkat' => $pd->kelas->tingkat,
+                'fase' => $pd->kelas->tingkat == 10 ? 'E' : 'F',
+                'kurikulum' => $pd->kelas->kurikulum?->nama_kurikulum ?? '-',
+                'wali_kelas' => $pd->kelas->wali_kelas?->nama_lengkap ?? '-',
+                'jurusan' => $pd->kelas->jurusan_sp?->nama_jurusan_sp ?? '-',
+            ] : null,
+            'merdeka' => $merdeka,
+            'pembelajaran' => $daftar_nilai,
+            'ringkasan' => [
+                'total_mapel' => count($daftar_nilai),
+                'dinilai' => count($nilai_terisi),
+                'rata_rata' => count($nilai_terisi) ? round(array_sum($nilai_terisi) / count($nilai_terisi), 2) : null,
+            ],
+            'kehadiran' => [
+                'sakit' => (int) ($pd->kehadiran?->sakit ?? 0),
+                'izin' => (int) ($pd->kehadiran?->izin ?? 0),
+                'alpa' => (int) ($pd->kehadiran?->alpa ?? 0),
+            ],
+            'ekskul' => $ekskul,
+            'prakerin' => $prakerin,
+            'kokurikuler' => $pd->kokurikuler?->uraian_deskripsi,
+            'catatan_walas' => $pd->catatan_walas?->uraian_deskripsi,
+            'cetak' => $pd->kelas ? [
+                'peserta_didik_id' => $pd->peserta_didik_id,
+                'anggota_rombel_id' => $pd->anggota_rombel?->anggota_rombel_id,
+                'sekolah_id' => $sekolah_id,
+                'semester_id' => $semester_id,
+                'merdeka' => $merdeka,
+                'is_ppa' => is_ppa($semester_id),
+                'is_new_ppa' => is_new_ppa($semester_id),
+                'rapor_pts' => (bool) config('erapor.rapor_pts'),
+            ] : null,
+        ];
     }
     private function dashboard_user(){
-        $data = [];
-        return response()->json($data);
+        return [];
     }
    public function wali_matpil(){
       $rombel = RombonganBelajar::withCount('anggota_rombel')->where(function($query){
