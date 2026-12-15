@@ -17,6 +17,7 @@ use App\Http\Controllers\WalasController;
 use App\Http\Controllers\PklController;
 use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\TranskripController;
+use App\Http\Controllers\RekapEligibleController;
 use App\Http\Controllers\TtdGuruController;
 
 Route::group(['prefix' => 'auth'], function () {
@@ -190,6 +191,14 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
         Route::get('/nilai', [TranskripController::class, 'nilai']);
         Route::post('/nilai', [TranskripController::class, 'simpan_nilai']);
         Route::post('/impor', [TranskripController::class, 'impor']);
+    });
+    Route::group(['prefix' => 'rekap-eligible'], function () {
+        Route::get('/', [RekapEligibleController::class, 'index']);
+        Route::get('/opsi', [RekapEligibleController::class, 'opsi']);
+        Route::get('/data', [RekapEligibleController::class, 'data']);
+        Route::get('/detail', [RekapEligibleController::class, 'detail']);
+        Route::post('/simpan-nilai', [RekapEligibleController::class, 'simpan_nilai']);
+        Route::post('/keputusan', [RekapEligibleController::class, 'simpan_keputusan']);
     });
     // Tanda tangan wali kelas di rapor (guru sendiri / Admin semua wali kelas)
     Route::group(['prefix' => 'ttd-guru'], function () {

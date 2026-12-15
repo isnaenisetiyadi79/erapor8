@@ -31,4 +31,12 @@ export default [
       },
     ],
   },
+  {
+    // Admin saja: rekap nilai lintas semester & pemeringkatan siswa eligible SNBP
+    title: 'Rekap Nilai & Eligible',
+    to: 'rekap-eligible',
+    icon: { icon: 'tabler-award' },
+    action: 'read',
+    subject: 'Administrator',
+  },
 ]

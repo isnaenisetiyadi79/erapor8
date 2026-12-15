@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CetakController;
 use App\Http\Controllers\DownloadController;
 use App\Http\Controllers\TranskripController;
+use App\Http\Controllers\RekapEligibleController;
 //http://erapor7.test/downloads/template-sumatif-lingkup-materi/eced7be6-7317-4b77-80cc-a47c76d894cd
 Route::group(['prefix' => 'downloads'], function () {
     Route::get('/template-tp/{id?}/{rombongan_belajar_id?}/{pembelajaran_id?}', [DownloadController::class, 'template_tp']);
@@ -14,6 +15,7 @@ Route::group(['prefix' => 'downloads'], function () {
     Route::get('/transkrip-nilai/{sekolah_id}/{rombongan_belajar_id}', [TranskripController::class, 'excel_rombel'])->name('unduh-transkrip-rombel');
     Route::get('/transkrip-nilai-siswa/{sekolah_id}/{peserta_didik_id}', [TranskripController::class, 'excel_siswa'])->name('unduh-transkrip-siswa');
     Route::get('/transkrip-nilai-template/{sekolah_id}/{rombongan_belajar_id}/{kunci}', [TranskripController::class, 'template'])->name('unduh-transkrip-template');
+    Route::get('/rekap-eligible/{sekolah_id}', [RekapEligibleController::class, 'excel'])->name('unduh-rekap-eligible');
     // /backup/{folder}/{filename} DIHAPUS: berkas backup database bisa diunduh tanpa login. Gantinya api/setting/unduh-backup (Admin).
 });
 Route::group(['prefix' => 'cetak'], function () {
