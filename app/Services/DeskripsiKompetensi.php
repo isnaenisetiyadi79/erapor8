@@ -126,12 +126,16 @@ class DeskripsiKompetensi
             return '';
         }
 
-        // Hapus variasi:
+        // Hapus variasi (case-insensitive):
         // 1. "Pada akhir fase [A-F][,] [peserta didik|siswa] [juga|diharapkan] [mampu|dapat]"
         // 2. "[peserta didik|siswa] [juga|diharapkan] [mampu|dapat]"
-        // Baik di awal string maupun tepat setelah koma ", "
-        $polaCp = '/(?:^|(?<=,\s))(?:pada\s+akhir\s+fase\s+[a-f]\s*,?\s*(?:(?:peserta\s+didik|siswa)\s+(?:(?:juga|diharapkan)\s+)*(?:mampu|dapat)\s+)?|(?:peserta\s+didik|siswa)\s+(?:(?:juga|diharapkan)\s+)*(?:mampu|dapat)\s+)/iu';
-        $teks = preg_replace($polaCp, '', $teks) ?? $teks;
+        // 3. "mampu" / "dapat" yang berdiri sendiri di awal TP
+        // Berlaku di awal string (^) MAUPUN di tengah teks setelah titik (.), koma (,), atau titik koma (;)
+        $frasaCp = '(?:pada\s+akhir\s+fase\s+[a-f]\s*,?\s*(?:(?:peserta\s+didik|siswa)\s+(?:(?:juga|diharapkan)\s+)*(?:mampu|dapat)\s+)?|(?:peserta\s+didik|siswa)\s+(?:(?:juga|diharapkan)\s+)*(?:mampu|dapat)\s+|(?:mampu|dapat)\s+)';
+        // Di awal string → hapus
+        $teks = preg_replace('/^' . $frasaCp . '/iu', '', $teks) ?? $teks;
+        // Setelah titik / koma / titik koma (mis. ". Peserta didik juga dapat ...") → sambung dengan ", "
+        $teks = preg_replace('/\s*[\.,;]\s*' . $frasaCp . '/iu', ', ', $teks) ?? $teks;
 
         // Bersihkan koma/spasi ganda yang mungkin tersisa
         $teks = preg_replace('/\s*,\s*,+\s*/u', ', ', $teks) ?? $teks;
