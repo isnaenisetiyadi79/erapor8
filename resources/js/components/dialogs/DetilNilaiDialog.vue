@@ -45,24 +45,45 @@ const notif = ref({
 })
 const generateNilai = async () => {
     loadingBtn.value = true
-    console.log('generateNilai');
-    await $api('/dashboard/generate-nilai', {
-        method: 'POST',
-        body: {
-            pembelajaran_id: props.itemData.pembelajaran_id,
-            mata_pelajaran_id: props.itemData.mata_pelajaran_id,
-            rombongan_belajar_id: props.itemData.rombongan_belajar_id,
-        },
-        onResponse({ request, response, options }) {
-            let getData = response._data
+    try {
+        await $api('/dashboard/generate-nilai', {
+            method: 'POST',
+            body: {
+                pembelajaran_id: props.itemData.pembelajaran_id,
+                mata_pelajaran_id: props.itemData.mata_pelajaran_id,
+                rombongan_belajar_id: props.itemData.rombongan_belajar_id,
+            },
+            onResponse({ response }) {
+                let getData = response._data
+                isAlertDialogVisible.value = true
+                notif.value = {
+                    color: getData?.color || 'success',
+                    title: getData?.title || 'Berhasil!',
+                    text: getData?.text || 'Nilai berhasil digenerate.',
+                }
+            },
+            onResponseError({ response }) {
+                isAlertDialogVisible.value = true
+                notif.value = {
+                    color: 'error',
+                    title: 'Gagal!',
+                    text: response?._data?.message || 'Terjadi kesalahan saat generate nilai.',
+                }
+            },
+        })
+    } catch (error) {
+        console.error('generateNilai', error)
+        if (!isAlertDialogVisible.value) {
             isAlertDialogVisible.value = true
             notif.value = {
-                color: getData.color,
-                title: getData.title,
-                text: getData.text,
+                color: 'error',
+                title: 'Gagal!',
+                text: 'Terjadi kesalahan jaringan saat generate nilai.',
             }
-        },
-    })
+        }
+    } finally {
+        loadingBtn.value = false
+    }
 }
 const confirmAlert = () => {
     loadingBtn.value = false
