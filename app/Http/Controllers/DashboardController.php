@@ -981,8 +981,8 @@ class DashboardController extends Controller
                $potonganKeterampilan[] = $dSub->deskripsi_keterampilan;
             }
 
-            $hasilPengetahuan = $this->gabung_deskripsi($potonganPengetahuan, 'Menunjukkan penguasaan yang baik dalam ');
-            $hasilKeterampilan = $this->gabung_deskripsi($potonganKeterampilan, 'Perlu ditingkatkan dalam ');
+            $hasilPengetahuan = \App\Services\DeskripsiKompetensi::gabung($potonganPengetahuan, 'kompeten');
+            $hasilKeterampilan = \App\Services\DeskripsiKompetensi::gabung($potonganKeterampilan, 'inkompeten');
 
             if ($hasilPengetahuan !== null || $hasilKeterampilan !== null) {
                $this->save_desk(0, $anggota, [
@@ -1001,54 +1001,6 @@ class DashboardController extends Controller
          ];
       }
       return response()->json($data);
-   }
-   private function gabung_deskripsi(array $potongan, string $awalanBaku): ?string
-   {
-      $isiBaku = [];
-      $isiBakuSeen = [];
-      $kalimatBebas = [];
-      $kalimatBebasSeen = [];
-      $awalanLower = Str::lower($awalanBaku);
-      $awalanLen = mb_strlen($awalanBaku);
-
-      foreach ($potongan as $teks) {
-         if ($teks === null) {
-            continue;
-         }
-         $bersih = preg_replace('/\s+/', ' ', trim((string) $teks));
-         $bersih = trim($bersih, " \t\n\r\0\x0B.");
-         if ($bersih === '') {
-            continue;
-         }
-
-         if (Str::startsWith(Str::lower($bersih), $awalanLower)) {
-            $sisa = trim(mb_substr($bersih, $awalanLen), " \t\n\r\0\x0B.,;");
-            if ($sisa === '') {
-               continue;
-            }
-            $kunci = Str::lower($sisa);
-            if (!isset($isiBakuSeen[$kunci])) {
-               $isiBakuSeen[$kunci] = true;
-               $isiBaku[] = $sisa;
-            }
-         } else {
-            $kunci = Str::lower($bersih);
-            if (!isset($kalimatBebasSeen[$kunci])) {
-               $kalimatBebasSeen[$kunci] = true;
-               $kalimatBebas[] = $bersih;
-            }
-         }
-      }
-
-      $bagian = [];
-      if (count($isiBaku) > 0) {
-         $bagian[] = $awalanBaku . implode(', ', $isiBaku) . '.';
-      }
-      foreach ($kalimatBebas as $bebas) {
-         $bagian[] = $bebas . '.';
-      }
-
-      return count($bagian) > 0 ? implode(' ', $bagian) : null;
    }
    private function save_desk($asal, $anggota, $deskripsi){
       DeskripsiMataPelajaran::updateOrCreate(

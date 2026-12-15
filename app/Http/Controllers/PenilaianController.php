@@ -197,8 +197,8 @@ class PenilaianController extends Controller
                             'pembelajaran_id' => request()->pembelajaran_id,
                         ],
                         [
-                            'deskripsi_pengetahuan' => request()->kompeten[$anggota_rombel_id],
-                            'deskripsi_keterampilan' => request()->inkompeten[$anggota_rombel_id],
+                            'deskripsi_pengetahuan' => \App\Services\DeskripsiKompetensi::rapikan(request()->kompeten[$anggota_rombel_id], 'kompeten'),
+                            'deskripsi_keterampilan' => \App\Services\DeskripsiKompetensi::rapikan(request()->inkompeten[$anggota_rombel_id], 'inkompeten'),
                             'last_sync' => now(),
                         ]
                     );

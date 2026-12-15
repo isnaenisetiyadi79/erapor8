@@ -154,21 +154,36 @@ const changeMapel = async (val) => {
             nilai.value.kompeten[siswa.anggota_rombel.anggota_rombel_id] = siswa.anggota_rombel.single_deskripsi_mata_pelajaran.deskripsi_pengetahuan
             nilai.value.inkompeten[siswa.anggota_rombel.anggota_rombel_id] = siswa.anggota_rombel.single_deskripsi_mata_pelajaran.deskripsi_keterampilan
           } else {
+            const bersihkanFrasaTp = teks => {
+              let s = convertUTF7toUTF8(String(teks || '')).replace(/\s+/g, ' ').trim().replace(/^[.,;\s]+|[.,;\s]+$/g, '')
+              // Hapus frasa pembuka CP/TP buku panduan: "Pada akhir fase E/F...", "Peserta didik mampu/dapat...", "Siswa mampu/dapat..."
+              s = s.replace(/^(?:pada\s+akhir\s+fase\s+[a-f]\s*,?\s*(?:(?:peserta\s+didik|siswa)\s+(?:mampu|dapat)\s+)?|(?:peserta\s+didik|siswa)\s+(?:mampu|dapat)\s+)/i, '')
+              s = s.trim().replace(/^[.,;\s]+|[.,;\s]+$/g, '')
+              // Turunkan kapital huruf pertama kata biasa (singkatan seperti NAT/LAN/PHP tetap kapital)
+              if (/^[A-Z][a-z]/.test(s)) s = s.charAt(0).toLowerCase() + s.slice(1)
+              return s
+            }
             var tempTpKompeten = []
             var tempTpInKompeten = []
             if (siswa.anggota_rombel.tp_kompeten.length) {
               siswa.anggota_rombel.tp_kompeten.forEach((tp_kompeten) => {
-                tempTpKompeten.push(convertUTF7toUTF8(lcfirst(tp_kompeten.tp.deskripsi)))
+                const bersih = bersihkanFrasaTp(tp_kompeten.tp.deskripsi)
+                if (bersih) tempTpKompeten.push(bersih)
               })
-              nilai.value.kompeten[siswa.anggota_rombel.anggota_rombel_id] = 'Menunjukkan penguasaan yang baik dalam ' + tempTpKompeten.join(', ')
+              nilai.value.kompeten[siswa.anggota_rombel.anggota_rombel_id] = tempTpKompeten.length
+                ? 'Menunjukkan penguasaan yang baik dalam ' + tempTpKompeten.join(', ') + '.'
+                : null
             } else {
               nilai.value.kompeten[siswa.anggota_rombel.anggota_rombel_id] = null
             }
             if (siswa.anggota_rombel.tp_inkompeten.length) {
               siswa.anggota_rombel.tp_inkompeten.forEach((tp_inkompeten) => {
-                tempTpInKompeten.push(convertUTF7toUTF8(lcfirst(tp_inkompeten.tp.deskripsi)))
+                const bersih = bersihkanFrasaTp(tp_inkompeten.tp.deskripsi)
+                if (bersih) tempTpInKompeten.push(bersih)
               })
-              nilai.value.inkompeten[siswa.anggota_rombel.anggota_rombel_id] = 'Perlu ditingkatkan dalam ' + tempTpInKompeten.join(', ')
+              nilai.value.inkompeten[siswa.anggota_rombel.anggota_rombel_id] = tempTpInKompeten.length
+                ? 'Perlu ditingkatkan dalam ' + tempTpInKompeten.join(', ') + '.'
+                : null
             } else {
               nilai.value.inkompeten[siswa.anggota_rombel.anggota_rombel_id] = null
             }
