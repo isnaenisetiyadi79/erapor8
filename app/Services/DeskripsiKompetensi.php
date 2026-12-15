@@ -127,10 +127,10 @@ class DeskripsiKompetensi
         }
 
         // Hapus variasi:
-        // 1. "Pada akhir fase [A-F][,] [peserta didik|siswa] [mampu|dapat]"
-        // 2. "[peserta didik|siswa] [mampu|dapat]"
+        // 1. "Pada akhir fase [A-F][,] [peserta didik|siswa] [juga|diharapkan] [mampu|dapat]"
+        // 2. "[peserta didik|siswa] [juga|diharapkan] [mampu|dapat]"
         // Baik di awal string maupun tepat setelah koma ", "
-        $polaCp = '/(?:^|(?<=,\s))(?:pada\s+akhir\s+fase\s+[a-f]\s*,?\s*(?:(?:peserta\s+didik|siswa)\s+(?:mampu|dapat)\s+)?|(?:peserta\s+didik|siswa)\s+(?:mampu|dapat)\s+)/iu';
+        $polaCp = '/(?:^|(?<=,\s))(?:pada\s+akhir\s+fase\s+[a-f]\s*,?\s*(?:(?:peserta\s+didik|siswa)\s+(?:(?:juga|diharapkan)\s+)*(?:mampu|dapat)\s+)?|(?:peserta\s+didik|siswa)\s+(?:(?:juga|diharapkan)\s+)*(?:mampu|dapat)\s+)/iu';
         $teks = preg_replace($polaCp, '', $teks) ?? $teks;
 
         // Bersihkan koma/spasi ganda yang mungkin tersisa

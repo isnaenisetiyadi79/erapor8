@@ -156,8 +156,8 @@ const changeMapel = async (val) => {
           } else {
             const bersihkanFrasaTp = teks => {
               let s = convertUTF7toUTF8(String(teks || '')).replace(/\s+/g, ' ').trim().replace(/^[.,;\s]+|[.,;\s]+$/g, '')
-              // Hapus frasa pembuka CP/TP buku panduan: "Pada akhir fase E/F...", "Peserta didik mampu/dapat...", "Siswa mampu/dapat..."
-              s = s.replace(/^(?:pada\s+akhir\s+fase\s+[a-f]\s*,?\s*(?:(?:peserta\s+didik|siswa)\s+(?:mampu|dapat)\s+)?|(?:peserta\s+didik|siswa)\s+(?:mampu|dapat)\s+)/i, '')
+              // Hapus frasa pembuka CP/TP buku panduan: "Pada akhir fase E/F...", "Peserta didik [juga/diharapkan] mampu/dapat...", "Siswa [juga/diharapkan] mampu/dapat..."
+              s = s.replace(/^(?:pada\s+akhir\s+fase\s+[a-f]\s*,?\s*(?:(?:peserta\s+didik|siswa)\s+(?:(?:juga|diharapkan)\s+)*(?:mampu|dapat)\s+)?|(?:peserta\s+didik|siswa)\s+(?:(?:juga|diharapkan)\s+)*(?:mampu|dapat)\s+)/i, '')
               s = s.trim().replace(/^[.,;\s]+|[.,;\s]+$/g, '')
               // Turunkan kapital huruf pertama kata biasa (singkatan seperti NAT/LAN/PHP tetap kapital)
               if (/^[A-Z][a-z]/.test(s)) s = s.charAt(0).toLowerCase() + s.slice(1)
