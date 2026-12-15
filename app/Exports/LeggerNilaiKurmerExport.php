@@ -7,14 +7,23 @@ use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromView;
 use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
+use Maatwebsite\Excel\Concerns\WithEvents;
+use Maatwebsite\Excel\Events\AfterSheet;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
 use App\Models\PesertaDidik;
 use App\Models\Pembelajaran;
 use App\Models\RombonganBelajar;
 use App\Models\Semester;
 
-class LeggerNilaiKurmerExport implements FromView, ShouldAutoSize
+class LeggerNilaiKurmerExport implements FromView, ShouldAutoSize, WithEvents
 {
     use Exportable;
+
+    protected bool $sempit = false;
+    protected int $jumlahMapel = 0;
+    protected bool $adaMapelPilihan = false;
 
     /** Warna baris peringkat 1–3 di Excel (hijau, biru, kuning — dibuat muda agar teks tetap terbaca). */
     const WARNA_PERINGKAT = [
@@ -31,6 +40,7 @@ class LeggerNilaiKurmerExport implements FromView, ShouldAutoSize
         $this->sekolah_id = $data['sekolah_id'];
 		$this->semester_id = $data['semester_id'];
 		$this->urut = $data['urut'] ?? 'nama';
+		$this->sempit = (bool) ($data['sempit'] ?? false);
 
         return $this;
     }
@@ -62,6 +72,9 @@ class LeggerNilaiKurmerExport implements FromView, ShouldAutoSize
             $this->semester_id,
             (bool) $this->merdeka,
         );
+
+        $this->jumlahMapel = $all_pembelajaran->count();
+        $this->adaMapelPilihan = $pilihan['ada'];
 
         $semester = Semester::find($this->semester_id);
 		$params = array(
@@ -174,5 +187,48 @@ class LeggerNilaiKurmerExport implements FromView, ShouldAutoSize
             usort($baris, fn ($a, $b) => ($a['peringkat'] ?? PHP_INT_MAX) <=> ($b['peringkat'] ?? PHP_INT_MAX));
         }
         return $baris;
+    }
+
+    public function registerEvents(): array
+    {
+        return [
+            AfterSheet::class => function (AfterSheet $event) {
+                $sheet = $event->sheet->getDelegate();
+
+                // Siap cetak: Landscape + Fit to 1 Page Wide
+                $pageSetup = $sheet->getPageSetup();
+                $pageSetup->setOrientation(PageSetup::ORIENTATION_LANDSCAPE);
+                $pageSetup->setFitToPage(true);
+                $pageSetup->setFitToWidth(1);
+                $pageSetup->setFitToHeight(0);
+
+                // Jika toggle "Sempitkan Kolom" ON: putar header kolom mapel 90° (rotate up) & sempitkan kolom nilai
+                if ($this->sempit && $this->jumlahMapel > 0) {
+                    // Header tabel di legger_nilai_kurmer.blade.php berada pada baris ke-6
+                    // Kolom A=No (1), B=NAMA (2), C=NISN (3), D..=Mapel (4 .. 3 + jumlahMapel)
+                    $barisHeader = 6;
+                    $kolomPutar = range(4, 3 + $this->jumlahMapel);
+
+                    // Jika ada Mapel Pilihan: kolom (3 + jumlahMapel + 1) = MAPEL PILIHAN (horizontal),
+                    // kolom (3 + jumlahMapel + 2) = NILAI PILIHAN (ikut sempit & rotate up)
+                    if ($this->adaMapelPilihan) {
+                        $kolomPutar[] = 3 + $this->jumlahMapel + 2;
+                    }
+
+                    $sheet->getRowDimension($barisHeader)->setRowHeight(120);
+
+                    foreach ($kolomPutar as $idx) {
+                        $huruf = Coordinate::stringFromColumnIndex($idx);
+                        $sheet->getStyle("{$huruf}{$barisHeader}")->getAlignment()
+                            ->setTextRotation(90)
+                            ->setWrapText(true)
+                            ->setHorizontal(Alignment::HORIZONTAL_CENTER)
+                            ->setVertical(Alignment::VERTICAL_BOTTOM);
+                        $sheet->getColumnDimension($huruf)->setAutoSize(false);
+                        $sheet->getColumnDimension($huruf)->setWidth(6);
+                    }
+                }
+            },
+        ];
     }
 }

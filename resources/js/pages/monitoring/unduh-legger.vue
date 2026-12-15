@@ -69,11 +69,12 @@ const changeRombel = async (val) => {
   }
 }
 const urut = ref("nama") // filter urutan tabel & Excel: nama | peringkat
+const sempit = ref(false) // toggle sempitkan kolom mapel & rotate up header di Web & Excel
 const unduhLegger = () => {
   if (form.value.rombongan_belajar_id) {
     if (form.value.merdeka || form.value.is_ppa) {
-      // ?urut=peringkat → baris Excel ikut urutan peringkat seperti di layar
-      var url = `/downloads/leger-nilai-kurmer/${form.value.rombongan_belajar_id}/${form.value.sekolah_id}/${form.value.semester_id}?urut=${urut.value}`
+      // ?urut=peringkat&sempit=1 → baris & tata letak Excel ikut pilihan di layar
+      var url = `/downloads/leger-nilai-kurmer/${form.value.rombongan_belajar_id}/${form.value.sekolah_id}/${form.value.semester_id}?urut=${urut.value}&sempit=${sempit.value ? 1 : 0}`
     } else {
       var url = `/downloads/leger-nilai-rapor/${form.value.rombongan_belajar_id}`
     }
@@ -146,7 +147,7 @@ const unduhLegger = () => {
     </template>
     <template v-else>
       <LeggerTabel v-if="arrayData.siswa.length" :siswa="arrayData.siswa" :pembelajaran="arrayData.pembelajaran"
-        :merdeka="!!form.merdeka" :is-ppa="!!form.is_ppa" v-model:urut="urut" />
+        :merdeka="!!form.merdeka" :is-ppa="!!form.is_ppa" v-model:urut="urut" v-model:sempit="sempit" />
     </template>
   </VCard>
 </template>

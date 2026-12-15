@@ -16,6 +16,8 @@ const props = defineProps({
 })
 // Urutan tabel (v-model:urut di halaman, dipakai juga untuk ?urut= saat unduh Excel): 'nama' | 'peringkat'
 const urut = defineModel('urut', { type: String, default: 'nama' })
+// Mode sempitkan kolom mapel + rotate up header (v-model:sempit, ikut dikirim ke ?sempit= saat unduh Excel)
+const sempit = defineModel('sempit', { type: Boolean, default: false })
 
 // Warna peringkat 1–3: hijau, biru, kuning (transparan agar terbaca di tema terang & gelap).
 const WARNA = {
@@ -149,6 +151,9 @@ const gayaBaris = peringkat => WARNA[peringkat] ? { backgroundColor: WARNA[perin
         Peringkat
       </VBtn>
     </div>
+    <div class="d-flex align-center gap-2">
+      <VSwitch v-model="sempit" label="Sempitkan Kolom" density="compact" color="primary" hide-details />
+    </div>
     <div class="d-flex flex-wrap align-center gap-3 text-body-2">
       <span v-for="(warna, peringkat) in WARNA" :key="peringkat" class="d-flex align-center gap-1">
         <span class="legger-titik" :style="{ backgroundColor: warna.chip }" />
@@ -156,15 +161,17 @@ const gayaBaris = peringkat => WARNA[peringkat] ? { backgroundColor: WARNA[perin
       </span>
     </div>
   </VCardText>
-  <VTable class="text-no-wrap">
+  <VTable class="text-no-wrap" :class="{ 'legger-sempit': sempit }">
     <thead>
       <tr>
         <th class="text-center align-middle" :rowspan="merdeka || isPpa ? 1 : 2">Peserta Didik</th>
         <th class="text-center align-middle" :rowspan="merdeka || isPpa ? 1 : 2">Peringkat</th>
         <th class="text-center align-middle" :rowspan="merdeka || isPpa ? 1 : 2">Total</th>
         <th v-for="pembelajaran in pembelajaran" :key="pembelajaran.pembelajaran_id" class="text-center"
-          :colspan="merdeka || isPpa || pembelajaran.rombongan_belajar.jenis_rombel != '1' ? 1 : 3">
-          {{ pembelajaran.nama_mata_pelajaran }}
+          :class="{ 'legger-th-mapel': sempit }"
+          :colspan="merdeka || isPpa || pembelajaran.rombongan_belajar.jenis_rombel != '1' ? 1 : 3"
+          :title="pembelajaran.nama_mata_pelajaran">
+          <span :class="{ 'legger-teks-vertikal': sempit }">{{ pembelajaran.nama_mata_pelajaran }}</span>
         </th>
         <th v-if="adaMapelPilihan" class="text-center align-middle" :rowspan="merdeka || isPpa ? 1 : 2">
           Mapel Pilihan
@@ -197,7 +204,8 @@ const gayaBaris = peringkat => WARNA[peringkat] ? { backgroundColor: WARNA[perin
           <span v-else>{{ item.peringkat ?? '-' }}</span>
         </td>
         <td class="text-center font-weight-medium">{{ item.total ?? '-' }}</td>
-        <td v-for="(nilai, index) in item.kolom" :key="index" class="text-center">{{ nilai }}</td>
+        <td v-for="(nilai, index) in item.kolom" :key="index" class="text-center"
+          :class="{ 'legger-td-nilai': sempit }">{{ nilai }}</td>
         <td v-if="adaMapelPilihan" class="text-center py-1">
           <template v-if="item.siswa.mapel_pilihan?.length">
             <div v-for="mp in item.siswa.mapel_pilihan" :key="mp.pembelajaran_id" class="lh-sm">
@@ -221,5 +229,31 @@ const gayaBaris = peringkat => WARNA[peringkat] ? { backgroundColor: WARNA[perin
   width: 12px;
   height: 12px;
   border-radius: 50%;
+}
+
+.legger-sempit :deep(th.legger-th-mapel) {
+  vertical-align: bottom !important;
+  padding: 8px 4px !important;
+  width: 46px;
+  min-width: 46px;
+  max-width: 56px;
+  height: auto !important;
+}
+
+.legger-sempit .legger-teks-vertikal {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: normal;
+  max-height: 185px;
+  line-height: 1.2;
+  text-align: left;
+  display: inline-block;
+}
+
+.legger-sempit :deep(td.legger-td-nilai) {
+  padding-left: 4px !important;
+  padding-right: 4px !important;
+  width: 46px;
+  min-width: 46px;
 }
 </style>

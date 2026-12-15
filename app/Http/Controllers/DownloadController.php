@@ -185,6 +185,7 @@ class DownloadController extends Controller
 			'sekolah_id' => request()->route('sekolah_id'),
 			'semester_id' => request()->route('semester_id'),
 			'urut' => request()->query('urut') === 'peringkat' ? 'peringkat' : 'nama', // urutan baris: nama (bawaan) | peringkat
+			'sempit' => filter_var(request()->query('sempit', false), FILTER_VALIDATE_BOOLEAN), // mode sempitkan kolom & rotate up header
 		])->download($nama_file);
     }
 }
