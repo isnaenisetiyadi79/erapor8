@@ -4,7 +4,9 @@
  *
  * Total & peringkat dihitung sama persis dengan Excel (App\Exports\LeggerNilaiKurmerExport):
  * total = jumlah nilai akhir (Kurikulum Merdeka: kompetensi 4, selain itu: pengetahuan),
- * peringkat urutan kompetisi (total sama = peringkat sama: 1, 1, 3), siswa tanpa nilai = "-".
+ * peringkat unik (1, 2, 3, ... tanpa dobel) dengan tie-breaker:
+ * Total (DESC) → Alpa (ASC) → Izin (ASC) → Sakit (ASC) → Nilai Terendah (DESC) → Nama (ASC).
+ * Siswa tanpa nilai = "-".
  */
 const props = defineProps({
   siswa: { type: Array, required: true },
@@ -52,9 +54,14 @@ const kolomNilai = siswa => {
   return kolom
 }
 
-// Nilai yang dijumlahkan untuk total = nilai yang dipakai Excel.
-const totalNilai = siswa => {
+const adaMapelPilihan = computed(() =>
+  props.siswa.some(s => Array.isArray(s.mapel_pilihan) && s.mapel_pilihan.length > 0),
+)
+
+// Ringkasan nilai yang dipakai untuk total & tie-breaker (termasuk mapel pilihan, identik dengan Excel).
+const ringkasanNilai = siswa => {
   let total = 0
+  let min = Infinity
   let ada = false
   props.pembelajaran.forEach(pembelajaran => {
     const anggota = pembelajaran.rombongan_belajar.jenis_rombel == '1' ? siswa.anggota_rombel : siswa.anggota_pilihan
@@ -62,20 +69,64 @@ const totalNilai = siswa => {
     const nilai = angka(cariNilai(daftar, anggota))
     if (nilai !== null) {
       total += nilai
+      if (nilai < min) min = nilai
       ada = true
     }
   })
-  return ada ? Math.round(total * 100) / 100 : null
+  // Tambahkan nilai Mapel Pilihan ke Total & tie-breaker Nilai Terendah
+  if (Array.isArray(siswa.mapel_pilihan)) {
+    siswa.mapel_pilihan.forEach(mp => {
+      const nilai = angka(mp?.nilai)
+      if (nilai !== null) {
+        total += nilai
+        if (nilai < min) min = nilai
+        ada = true
+      }
+    })
+  }
+  return {
+    total: ada ? Math.round(total * 100) / 100 : null,
+    nilaiMin: ada ? min : null,
+  }
+}
+
+const absenAngka = val => {
+  const n = Number(val)
+  return Number.isFinite(n) && n > 0 ? n : 0
 }
 
 const baris = computed(() => {
-  const data = props.siswa.map(siswa => ({ siswa, kolom: kolomNilai(siswa), total: totalNilai(siswa), peringkat: null }))
-  const totalUrut = data.map(item => item.total).filter(total => total !== null).sort((a, b) => b - a)
-  data.forEach(item => {
-    if (item.total !== null) item.peringkat = totalUrut.findIndex(total => total <= item.total) + 1
+  const data = props.siswa.map(siswa => {
+    const { total, nilaiMin } = ringkasanNilai(siswa)
+    const absensi = siswa.anggota_rombel?.absensi
+    return {
+      siswa,
+      kolom: kolomNilai(siswa),
+      total,
+      nilaiMin,
+      alpaNum: absenAngka(absensi?.alpa),
+      izinNum: absenAngka(absensi?.izin),
+      sakitNum: absenAngka(absensi?.sakit),
+      peringkat: null,
+    }
   })
+
+  // Peringkat unik (1, 2, 3, ...) tanpa dobel:
+  // Total DESC → Alpa ASC → Izin ASC → Sakit ASC → Nilai Terendah DESC → Nama ASC
+  const kandidat = data.filter(item => item.total !== null)
+  kandidat.sort((a, b) => {
+    if (b.total !== a.total) return b.total - a.total
+    if (a.alpaNum !== b.alpaNum) return a.alpaNum - b.alpaNum
+    if (a.izinNum !== b.izinNum) return a.izinNum - b.izinNum
+    if (a.sakitNum !== b.sakitNum) return a.sakitNum - b.sakitNum
+    if ((b.nilaiMin ?? -Infinity) !== (a.nilaiMin ?? -Infinity)) return (b.nilaiMin ?? -Infinity) - (a.nilaiMin ?? -Infinity)
+    return String(a.siswa.nama || '').toLowerCase().localeCompare(String(b.siswa.nama || '').toLowerCase())
+  })
+  kandidat.forEach((item, idx) => {
+    item.peringkat = idx + 1
+  })
+
   if (urut.value === 'peringkat') {
-    // Stabil: peringkat sama tetap urut nama (data dari server sudah urut nama).
     return [...data].sort((a, b) => (a.peringkat ?? Infinity) - (b.peringkat ?? Infinity))
   }
   return data
@@ -115,6 +166,9 @@ const gayaBaris = peringkat => WARNA[peringkat] ? { backgroundColor: WARNA[perin
           :colspan="merdeka || isPpa || pembelajaran.rombongan_belajar.jenis_rombel != '1' ? 1 : 3">
           {{ pembelajaran.nama_mata_pelajaran }}
         </th>
+        <th v-if="adaMapelPilihan" class="text-center align-middle" :rowspan="merdeka || isPpa ? 1 : 2">
+          Mapel Pilihan
+        </th>
         <th class="text-center align-middle" :rowspan="merdeka || isPpa ? 1 : 2">S</th>
         <th class="text-center align-middle" :rowspan="merdeka || isPpa ? 1 : 2">I</th>
         <th class="text-center align-middle" :rowspan="merdeka || isPpa ? 1 : 2">A</th>
@@ -144,6 +198,15 @@ const gayaBaris = peringkat => WARNA[peringkat] ? { backgroundColor: WARNA[perin
         </td>
         <td class="text-center font-weight-medium">{{ item.total ?? '-' }}</td>
         <td v-for="(nilai, index) in item.kolom" :key="index" class="text-center">{{ nilai }}</td>
+        <td v-if="adaMapelPilihan" class="text-center py-1">
+          <template v-if="item.siswa.mapel_pilihan?.length">
+            <div v-for="mp in item.siswa.mapel_pilihan" :key="mp.pembelajaran_id" class="lh-sm">
+              <div class="font-weight-medium">{{ mp.nilai ?? '-' }}</div>
+              <div class="text-caption text-medium-emphasis">{{ mp.nama }}</div>
+            </div>
+          </template>
+          <span v-else>-</span>
+        </td>
         <td class="text-center">{{ item.siswa.anggota_rombel?.absensi?.sakit ?? '-' }}</td>
         <td class="text-center">{{ item.siswa.anggota_rombel?.absensi?.izin ?? '-' }}</td>
         <td class="text-center">{{ item.siswa.anggota_rombel?.absensi?.alpa ?? '-' }}</td>

@@ -29,6 +29,10 @@
             @foreach ($all_pembelajaran as $pembelajaran)
                 <th>{{ $pembelajaran->nama_mata_pelajaran }}</th>
             @endforeach
+            @if (!empty($ada_mapel_pilihan))
+                <th>MAPEL PILIHAN</th>
+                <th>NILAI PILIHAN</th>
+            @endif
             <th>TOTAL NILAI</th>
             <th>PERINGKAT</th>
             <th>S</th>
@@ -46,6 +50,10 @@
                 @foreach ($item['nilai'] as $nilai)
                     <td style="{{ $item['gaya'] }}">{{ $nilai }}</td>
                 @endforeach
+                @if (!empty($ada_mapel_pilihan))
+                    <td style="{{ $item['gaya'] }}">{{ $item['pilihan_nama'] ?? '-' }}</td>
+                    <td style="{{ $item['gaya'] }}">{{ $item['pilihan_nilai'] ?? '-' }}</td>
+                @endif
                 <td style="{{ $item['gaya'] }}">{{ $item['total'] ?? '-' }}</td>
                 <td style="{{ $item['gaya'] }}">{{ $item['peringkat'] ?? '-' }}</td>
                 <td style="{{ $item['gaya'] }}">{{ $item['sakit'] }}</td>

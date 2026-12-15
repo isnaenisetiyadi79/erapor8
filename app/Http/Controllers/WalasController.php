@@ -520,8 +520,22 @@ class WalasController extends Controller
             $query->whereNotNull('no_urut');
             $query->whereNull('induk_pembelajaran_id');
         })->orderBy('kelompok_id', 'asc')->orderBy('no_urut', 'asc')->get();
+
+        $merdeka = ($rombel) ? merdeka($rombel->kurikulum->nama_kurikulum) : FALSE;
+        if (!request()->pilihan && $rombel && $data_siswa->count()) {
+            $pilihan = \App\Services\LeggerMapelPilihan::untukSiswa(
+                $data_siswa->pluck('peserta_didik_id')->all(),
+                request()->sekolah_id,
+                request()->semester_id,
+                $merdeka,
+            );
+            foreach ($data_siswa as $s) {
+                $s->setAttribute('mapel_pilihan', $pilihan['per_siswa'][$s->peserta_didik_id] ?? []);
+            }
+        }
+
         $data = [
-            'merdeka' => ($rombel) ? merdeka($rombel->kurikulum->nama_kurikulum) : FALSE,
+            'merdeka' => $merdeka,
             'rombel' => $rombel,
             'data_siswa' => $data_siswa,
             'pembelajaran' => $pembelajaran,

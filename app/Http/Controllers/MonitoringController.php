@@ -232,16 +232,9 @@ class MonitoringController extends Controller
         $data_siswa = PesertaDidik::withWhereHas('anggota_rombel', function($query){
             $query->where('rombongan_belajar_id', request()->rombongan_belajar_id);
             $query->with(['absensi']);
-        })->with(['anggota_pilihan' => function($query) use ($rombel){
-            $query->where('semester_id', request()->semester_id);
-            $query->whereHas('rombongan_belajar', function($query) use ($rombel){
-                $query->where('jurusan_id', $rombel->jurusan_id);
-            });
-        }])->orderByRaw('LOWER(nama) ASC')->get();
-        $pembelajaran = Pembelajaran::withWhereHas('rombongan_belajar', function($query) use ($rombel){
-            $query->where('semester_id', request()->semester_id);
-            $query->where('sekolah_id', request()->sekolah_id);
-            $query->where('guru_id', $rombel->guru_id);
+        })->orderByRaw('LOWER(nama) ASC')->get();
+        $pembelajaran = Pembelajaran::withWhereHas('rombongan_belajar', function($query){
+            $query->where('rombongan_belajar_id', request()->rombongan_belajar_id);
         })->with([
             'all_nilai_akhir_pengetahuan',
             'all_nilai_akhir_keterampilan',
@@ -252,8 +245,22 @@ class MonitoringController extends Controller
             $query->whereNotNull('no_urut');
             $query->whereNull('induk_pembelajaran_id');
         })->orderBy('kelompok_id', 'asc')->orderBy('no_urut', 'asc')->get();
+
+        $merdeka = ($rombel) ? merdeka($rombel->kurikulum->nama_kurikulum) : FALSE;
+        if ($rombel && $data_siswa->count()) {
+            $pilihan = \App\Services\LeggerMapelPilihan::untukSiswa(
+                $data_siswa->pluck('peserta_didik_id')->all(),
+                request()->sekolah_id,
+                request()->semester_id,
+                $merdeka,
+            );
+            foreach ($data_siswa as $s) {
+                $s->setAttribute('mapel_pilihan', $pilihan['per_siswa'][$s->peserta_didik_id] ?? []);
+            }
+        }
+
         $data = [
-            'merdeka' => ($rombel) ? merdeka($rombel->kurikulum->nama_kurikulum) : FALSE,
+            'merdeka' => $merdeka,
             'rombel' => $rombel,
             'data_siswa' => $data_siswa,
             'pembelajaran' => $pembelajaran,
