@@ -5,6 +5,7 @@ use App\Http\Controllers\CetakController;
 use App\Http\Controllers\DownloadController;
 use App\Http\Controllers\TranskripController;
 use App\Http\Controllers\RekapEligibleController;
+use App\Http\Controllers\SepuluhBesarController;
 //http://erapor7.test/downloads/template-sumatif-lingkup-materi/eced7be6-7317-4b77-80cc-a47c76d894cd
 Route::group(['prefix' => 'downloads'], function () {
     Route::get('/template-tp/{id?}/{rombongan_belajar_id?}/{pembelajaran_id?}', [DownloadController::class, 'template_tp']);
@@ -16,6 +17,7 @@ Route::group(['prefix' => 'downloads'], function () {
     Route::get('/transkrip-nilai-siswa/{sekolah_id}/{peserta_didik_id}', [TranskripController::class, 'excel_siswa'])->name('unduh-transkrip-siswa');
     Route::get('/transkrip-nilai-template/{sekolah_id}/{rombongan_belajar_id}/{kunci}', [TranskripController::class, 'template'])->name('unduh-transkrip-template');
     Route::get('/rekap-eligible/{sekolah_id}', [RekapEligibleController::class, 'excel'])->name('unduh-rekap-eligible');
+    Route::get('/sepuluh-besar/{sekolah_id}', [SepuluhBesarController::class, 'excel'])->name('unduh-sepuluh-besar');
     // /backup/{folder}/{filename} DIHAPUS: berkas backup database bisa diunduh tanpa login. Gantinya api/setting/unduh-backup (Admin).
 });
 Route::group(['prefix' => 'cetak'], function () {
@@ -29,6 +31,7 @@ Route::group(['prefix' => 'cetak'], function () {
     Route::get('/rapor-cover/{peserta_didik_id}/{sekolah_id}/{semester_id}', [CetakController::class, 'rapor_cover'])->name('rapor-cover-new');
     Route::get('/rapor-pelengkap/{peserta_didik_id}/{sekolah_id}/{semester_id}', [CetakController::class, 'rapor_pelengkap'])->name('rapor-pelengkap');
     Route::get('/transkrip-nilai/{peserta_didik_id}/{sekolah_id}', [TranskripController::class, 'pdf'])->name('transkrip-nilai');
+    Route::get('/sepuluh-besar/{sekolah_id}', [SepuluhBesarController::class, 'pdf'])->name('cetak-sepuluh-besar');
     
     //Route::get('/rapor-akademik/{anggota_rombel_id}/{sekolah_id}/{semester_id}', [CetakController::class, 'rapor_akademik'])->name('rapor-akademik');
 });

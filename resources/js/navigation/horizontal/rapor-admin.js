@@ -39,4 +39,12 @@ export default [
     action: 'read',
     subject: 'Rekap_Eligible',
   },
+  {
+    // Admin & Waka Kurikulum: 10 Besar (Top N custom) siswa terbaik semester aktif
+    title: '10 Besar',
+    to: 'sepuluh-besar',
+    icon: { icon: 'tabler-trophy' },
+    action: 'read',
+    subject: 'Rekap_Eligible',
+  },
 ]

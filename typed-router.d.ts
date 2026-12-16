@@ -72,6 +72,7 @@ declare module 'vue-router/auto-routes' {
     'referensi-ukk': RouteRecordInfo<'referensi-ukk', '/referensi/ukk', Record<never, never>, Record<never, never>>,
     'register': RouteRecordInfo<'register', '/register', Record<never, never>, Record<never, never>>,
     'rekap-eligible': RouteRecordInfo<'rekap-eligible', '/rekap-eligible', Record<never, never>, Record<never, never>>,
+    'sepuluh-besar': RouteRecordInfo<'sepuluh-besar', '/sepuluh-besar', Record<never, never>, Record<never, never>>,
     'sinkronisasi-dapodik': RouteRecordInfo<'sinkronisasi-dapodik', '/sinkronisasi/dapodik', Record<never, never>, Record<never, never>>,
     'sinkronisasi-erapor': RouteRecordInfo<'sinkronisasi-erapor', '/sinkronisasi/erapor', Record<never, never>, Record<never, never>>,
     'sinkronisasi-kirim-nilai-dapodik': RouteRecordInfo<'sinkronisasi-kirim-nilai-dapodik', '/sinkronisasi/kirim-nilai-dapodik', Record<never, never>, Record<never, never>>,

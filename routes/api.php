@@ -18,6 +18,7 @@ use App\Http\Controllers\PklController;
 use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\TranskripController;
 use App\Http\Controllers\RekapEligibleController;
+use App\Http\Controllers\SepuluhBesarController;
 use App\Http\Controllers\TtdGuruController;
 
 Route::group(['prefix' => 'auth'], function () {
@@ -199,6 +200,10 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
         Route::get('/detail', [RekapEligibleController::class, 'detail']);
         Route::post('/simpan-nilai', [RekapEligibleController::class, 'simpan_nilai']);
         Route::post('/keputusan', [RekapEligibleController::class, 'simpan_keputusan']);
+    });
+    Route::group(['prefix' => 'sepuluh-besar'], function () {
+        Route::get('/', [SepuluhBesarController::class, 'index']);
+        Route::get('/data', [SepuluhBesarController::class, 'data']);
     });
     // Tanda tangan wali kelas di rapor (guru sendiri / Admin semua wali kelas)
     Route::group(['prefix' => 'ttd-guru'], function () {
