@@ -66,4 +66,43 @@ class LeggerMapelPilihan
             'per_siswa' => $perSiswa,
         ];
     }
+
+    /**
+     * Saring nilai pada mapel agama agar setiap siswa hanya menampilkan & menghitung
+     * nilai dari 1 mapel agama yang sesuai dengan agamanya (aturan sama dengan Cetak Rapor & Transkrip).
+     * Dipakai oleh WalasController::unduh_legger() dan MonitoringController::get_legger().
+     */
+    public static function filterNilaiAgama($pembelajaranList, $siswaList): void
+    {
+        $agamaPerAnggota = [];
+        foreach ($siswaList as $siswa) {
+            $arId = $siswa->anggota_rombel?->anggota_rombel_id;
+            if ($arId) {
+                $agamaPerAnggota[$arId] = $siswa->agama?->nama;
+            }
+        }
+
+        $relasiList = ['all_nilai_akhir_kurmer', 'all_nilai_akhir_pengetahuan', 'all_nilai_akhir_keterampilan', 'all_nilai_akhir_pk'];
+
+        foreach ($pembelajaranList as $pembelajaran) {
+            if (!in_array($pembelajaran->mata_pelajaran_id, mapel_agama())) {
+                continue;
+            }
+            $namaMapelAgama = $pembelajaran->mata_pelajaran?->nama ?? $pembelajaran->nama_mata_pelajaran;
+
+            foreach ($relasiList as $relasi) {
+                if (!$pembelajaran->relationLoaded($relasi)) {
+                    continue;
+                }
+                $tersaring = $pembelajaran->{$relasi}->filter(function ($nilai) use ($agamaPerAnggota, $namaMapelAgama) {
+                    $agamaSiswa = $agamaPerAnggota[$nilai->anggota_rombel_id] ?? null;
+                    if (!$agamaSiswa || !$namaMapelAgama) {
+                        return false;
+                    }
+                    return filter_pembelajaran_agama($agamaSiswa, $namaMapelAgama);
+                })->values();
+                $pembelajaran->setRelation($relasi, $tersaring);
+            }
+        }
+    }
 }

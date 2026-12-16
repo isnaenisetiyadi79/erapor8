@@ -232,10 +232,11 @@ class MonitoringController extends Controller
         $data_siswa = PesertaDidik::withWhereHas('anggota_rombel', function($query){
             $query->where('rombongan_belajar_id', request()->rombongan_belajar_id);
             $query->with(['absensi']);
-        })->orderByRaw('LOWER(nama) ASC')->get();
+        })->with(['agama'])->orderByRaw('LOWER(nama) ASC')->get();
         $pembelajaran = Pembelajaran::withWhereHas('rombongan_belajar', function($query){
             $query->where('rombongan_belajar_id', request()->rombongan_belajar_id);
         })->with([
+            'mata_pelajaran',
             'all_nilai_akhir_pengetahuan',
             'all_nilai_akhir_keterampilan',
             'all_nilai_akhir_pk',
@@ -245,6 +246,9 @@ class MonitoringController extends Controller
             $query->whereNotNull('no_urut');
             $query->whereNull('induk_pembelajaran_id');
         })->orderBy('kelompok_id', 'asc')->orderBy('no_urut', 'asc')->get();
+
+        // Filter nilai mapel agama agar setiap siswa hanya tampil & dihitung sesuai agamanya
+        \App\Services\LeggerMapelPilihan::filterNilaiAgama($pembelajaran, $data_siswa);
 
         $merdeka = ($rombel) ? merdeka($rombel->kurikulum->nama_kurikulum) : FALSE;
         if ($rombel && $data_siswa->count()) {

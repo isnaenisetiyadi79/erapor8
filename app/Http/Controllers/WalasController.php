@@ -495,7 +495,7 @@ class WalasController extends Controller
                 $query->where('sekolah_id', request()->sekolah_id);
                 $query->where('guru_id', request()->guru_id);
             });
-        })->with(['anggota_pilihan' => function($query) use ($rombel){
+        })->with(['agama', 'anggota_pilihan' => function($query) use ($rombel){
             $query->where('semester_id', request()->semester_id);
             $query->whereHas('rombongan_belajar', function($query) use ($rombel){
                 //$query->where('jenis_rombel', 16);
@@ -512,6 +512,7 @@ class WalasController extends Controller
                 $query->where('jenis_rombel', 1);
             }
         })->with([
+            'mata_pelajaran',
             'all_nilai_akhir_kurmer',
             'all_nilai_akhir_pengetahuan',
             'all_nilai_akhir_keterampilan'
@@ -520,6 +521,9 @@ class WalasController extends Controller
             $query->whereNotNull('no_urut');
             $query->whereNull('induk_pembelajaran_id');
         })->orderBy('kelompok_id', 'asc')->orderBy('no_urut', 'asc')->get();
+
+        // Filter nilai mapel agama agar setiap siswa hanya tampil & dihitung sesuai agamanya
+        \App\Services\LeggerMapelPilihan::filterNilaiAgama($pembelajaran, $data_siswa);
 
         $merdeka = ($rombel) ? merdeka($rombel->kurikulum->nama_kurikulum) : FALSE;
         if (!request()->pilihan && $rombel && $data_siswa->count()) {

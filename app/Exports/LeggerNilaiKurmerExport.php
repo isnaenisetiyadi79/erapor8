@@ -49,6 +49,7 @@ class LeggerNilaiKurmerExport implements FromView, ShouldAutoSize, WithEvents
         $data_siswa = PesertaDidik::whereHas('anggota_rombel', function($query){
             $query->where('rombongan_belajar_id', $this->rombongan_belajar_id);
         })->with([
+            'agama',
             'anggota_rombel' => function($query){
                 $query->where('rombongan_belajar_id', $this->rombongan_belajar_id);
                 $query->with(['absensi']);
@@ -59,7 +60,7 @@ class LeggerNilaiKurmerExport implements FromView, ShouldAutoSize, WithEvents
         ])->orderByRaw('LOWER(nama) ASC')->get();
         // Nilai dimuat sekaligus per mapel reguler rombel ini (mapel pilihan digabung di 1 kolom akhir).
         $relasi_nilai = $this->merdeka ? 'all_nilai_akhir_kurmer' : 'all_nilai_akhir_pengetahuan';
-		$all_pembelajaran = Pembelajaran::with(['rombongan_belajar', $relasi_nilai])->where(function($query){
+		$all_pembelajaran = Pembelajaran::with(['rombongan_belajar', 'mata_pelajaran', $relasi_nilai])->where(function($query){
             $query->where('rombongan_belajar_id', $this->rombongan_belajar_id);
             $query->whereNotNull('kelompok_id');
             $query->whereNotNull('no_urut');
@@ -109,8 +110,14 @@ class LeggerNilaiKurmerExport implements FromView, ShouldAutoSize, WithEvents
             $nilai_min = NULL;
             $ada_nilai = FALSE;
             foreach ($all_pembelajaran as $pembelajaran) {
+                $cocokAgama = true;
+                if (in_array($pembelajaran->mata_pelajaran_id, mapel_agama())) {
+                    $namaMapelAgama = $pembelajaran->mata_pelajaran?->nama ?? $pembelajaran->nama_mata_pelajaran;
+                    $cocokAgama = $siswa->agama && $namaMapelAgama
+                        && filter_pembelajaran_agama($siswa->agama->nama, $namaMapelAgama);
+                }
                 $anggota = ($pembelajaran->rombongan_belajar->jenis_rombel == 1) ? $siswa->anggota_rombel : $siswa->anggota_pilihan;
-                $nilai_akhir = $anggota ? $peta_nilai[$pembelajaran->pembelajaran_id]->get($anggota->anggota_rombel_id) : NULL;
+                $nilai_akhir = ($cocokAgama && $anggota) ? $peta_nilai[$pembelajaran->pembelajaran_id]->get($anggota->anggota_rombel_id) : NULL;
                 if ($nilai_akhir && is_numeric($nilai_akhir->nilai)) {
                     $angka = (float) $nilai_akhir->nilai;
                     $total += $angka;
