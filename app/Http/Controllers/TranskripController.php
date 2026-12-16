@@ -273,13 +273,13 @@ class TranskripController extends Controller
     private function bukanAdmin()
     {
         $semester = Semester::where('periode_aktif', 1)->first();
-        if ($semester && request()->user()?->hasRole('admin', $semester->nama)) {
+        if ($semester && request()->user()?->hasRole(['admin', 'waka'], $semester->nama)) {
             return null;
         }
         return response()->json([
             'color' => 'error',
             'title' => 'Gagal!',
-            'text' => 'Menu Transkrip Nilai hanya untuk Administrator.',
+            'text' => 'Menu Transkrip Nilai hanya untuk Administrator dan Waka Kurikulum.',
         ], 403);
     }
 }

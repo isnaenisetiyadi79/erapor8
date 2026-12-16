@@ -289,11 +289,11 @@ class RekapEligibleController extends Controller
     {
         $user = request()->user();
         $periode = Semester::where('periode_aktif', 1)->value('nama');
-        if (!$user || !$periode || !$user->hasRole('admin', $periode)) {
+        if (!$user || !$periode || !$user->hasRole(['admin', 'waka'], $periode)) {
             return response()->json([
                 'color' => 'error',
                 'title' => 'Akses ditolak',
-                'text' => 'Fitur Rekap Nilai & Eligible hanya dapat diakses oleh Administrator.',
+                'text' => 'Fitur Rekap Nilai & Eligible hanya dapat diakses oleh Administrator dan Waka Kurikulum.',
             ], 403);
         }
         return null;

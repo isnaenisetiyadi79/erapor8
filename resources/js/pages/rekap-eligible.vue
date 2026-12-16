@@ -2,7 +2,7 @@
 definePage({
   meta: {
     action: 'read',
-    subject: 'Administrator',
+    subject: 'Rekap_Eligible',
     title: 'Rekap Nilai & Eligible',
   },
 })

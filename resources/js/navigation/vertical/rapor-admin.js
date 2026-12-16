@@ -9,34 +9,34 @@ export default [
     subject: 'Administrator',
   },
   {
-    // Admin saja: transkrip Kelas X–XII (siswa aktif & alumni)
+    // Admin & Waka Kurikulum: transkrip Kelas X–XII (siswa aktif & alumni)
     title: 'Transkrip Nilai',
     icon: { icon: 'tabler-certificate' },
     action: 'read',
-    subject: 'Administrator',
+    subject: 'Transkrip',
     children: [
       {
         title: 'Semua Kelas',
         to: 'transkrip-nilai',
         icon: { icon: 'tabler-hand-finger-right' },
         action: 'read',
-        subject: 'Administrator',
+        subject: 'Transkrip',
       },
       {
         title: 'Kelas XII',
         to: 'transkrip-nilai-kelas-xii',
         icon: { icon: 'tabler-hand-finger-right' },
         action: 'read',
-        subject: 'Administrator',
+        subject: 'Transkrip',
       },
     ],
   },
   {
-    // Admin saja: rekap nilai lintas semester & pemeringkatan siswa eligible SNBP
+    // Admin & Waka Kurikulum: rekap nilai lintas semester & pemeringkatan siswa eligible SNBP
     title: 'Rekap Nilai & Eligible',
     to: 'rekap-eligible',
     icon: { icon: 'tabler-award' },
     action: 'read',
-    subject: 'Administrator',
+    subject: 'Rekap_Eligible',
   },
 ]

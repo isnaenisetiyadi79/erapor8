@@ -162,6 +162,14 @@ class AuthController extends Controller
                     'action' => 'read',
                     'subject' => 'Ref_Rombel'
                 ],
+                [
+                    'action' => 'read',
+                    'subject' => 'Transkrip'
+                ],
+                [
+                    'action' => 'read',
+                    'subject' => 'Rekap_Eligible'
+                ],
             ];
         }
         if($user->hasRole('pilihan', $semester->nama)){
@@ -278,6 +286,14 @@ class AuthController extends Controller
                 [
                     'action' => 'read',
                     'subject' => 'Ref_Rombel'
+                ],
+                [
+                    'action' => 'read',
+                    'subject' => 'Transkrip'
+                ],
+                [
+                    'action' => 'read',
+                    'subject' => 'Rekap_Eligible'
                 ],
                 [
                     'action' => 'read',

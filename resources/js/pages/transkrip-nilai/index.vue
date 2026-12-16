@@ -3,7 +3,7 @@
 definePage({
   meta: {
     action: 'read',
-    subject: 'Administrator',
+    subject: 'Transkrip',
     title: 'Transkrip Nilai',
   },
 })
